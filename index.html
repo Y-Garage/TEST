@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>お小遣い帳</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --text-sub: #64748b;
+    --income: #10b981;
+    --expense: #ef4444;
+    --accent: #6366f1;
+    --accent-light: #eef2ff;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+    --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -.02em;
+  }
+
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  /* Month navigation */
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 8px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .month-nav button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--accent);
+    font-size: 1.1rem;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background .15s;
+  }
+
+  .month-nav button:hover { background: var(--accent-light); }
+
+  #month-label {
+    font-weight: 700;
+    font-size: 1rem;
+    min-width: 100px;
+    text-align: center;
+  }
+
+  /* Summary cards */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-label {
+    font-size: .75rem;
+    color: var(--text-sub);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-bottom: 6px;
+  }
+
+  .card-value {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -.03em;
+  }
+
+  .card-value.income { color: var(--income); }
+  .card-value.expense { color: var(--expense); }
+  .card-value.balance { color: var(--accent); }
+
+  /* Main layout */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 800px) {
+    .main { grid-template-columns: 1fr; }
+    .summary { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* Form */
+  .form-card {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+
+  .form-card h2 {
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  .type-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .type-tab {
+    flex: 1;
+    padding: 8px;
+    border: 2px solid var(--border);
+    background: none;
+    border-radius: 8px;
+    font-size: .9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+    color: var(--text-sub);
+  }
+
+  .type-tab.active-income {
+    border-color: var(--income);
+    background: #ecfdf5;
+    color: var(--income);
+  }
+
+  .type-tab.active-expense {
+    border-color: var(--expense);
+    background: #fef2f2;
+    color: var(--expense);
+  }
+
+  .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  label {
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+
+  input, select {
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: .95rem;
+    background: var(--surface2);
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s;
+    font-family: inherit;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); background: #fff; }
+
+  .form-inline {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .btn-add {
+    width: 100%;
+    padding: 11px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: .95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    margin-top: 4px;
+    font-family: inherit;
+  }
+
+  .btn-add:hover { opacity: .9; }
+  .btn-add:active { transform: scale(.98); }
+
+  /* Transaction list */
+  .list-card {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .list-header h2 {
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  #tx-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 380px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  #tx-list::-webkit-scrollbar { width: 4px; }
+  #tx-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .tx-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    transition: border-color .15s;
+  }
+
+  .tx-item:hover { border-color: var(--accent); }
+
+  .tx-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  .tx-icon.income { background: #ecfdf5; }
+  .tx-icon.expense { background: #fef2f2; }
+
+  .tx-info { flex: 1; min-width: 0; }
+
+  .tx-desc {
+    font-size: .9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tx-meta {
+    font-size: .75rem;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .tx-amount {
+    font-size: .95rem;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .tx-amount.income { color: var(--income); }
+  .tx-amount.expense { color: var(--expense); }
+
+  .tx-del {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--border);
+    font-size: 1rem;
+    padding: 4px;
+    border-radius: 6px;
+    transition: color .15s, background .15s;
+    flex-shrink: 0;
+  }
+
+  .tx-del:hover { color: var(--expense); background: #fef2f2; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-sub);
+    font-size: .9rem;
+  }
+
+  /* Right column: chart */
+  .chart-card {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .chart-card h2 {
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 16px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  #chart-wrap {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  #pie-canvas {
+    max-width: 220px;
+    max-height: 220px;
+  }
+
+  .no-data {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 180px;
+    color: var(--text-sub);
+    font-size: .9rem;
+  }
+
+  .legend {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: .85rem;
+  }
+
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .legend-name { flex: 1; color: var(--text); font-weight: 500; }
+
+  .legend-pct {
+    font-weight: 700;
+    color: var(--text-sub);
+    font-size: .8rem;
+    min-width: 36px;
+    text-align: right;
+  }
+
+  .legend-amt {
+    font-weight: 700;
+    font-size: .85rem;
+    min-width: 80px;
+    text-align: right;
+    color: var(--expense);
+  }
+
+  /* Bar chart for income vs expense */
+  .bar-section {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1.5px solid var(--border);
+  }
+
+  .bar-section h3 {
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .bar-label {
+    font-size: .8rem;
+    font-weight: 600;
+    width: 30px;
+    flex-shrink: 0;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 10px;
+    background: var(--border);
+    border-radius: 9999px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width .5s ease;
+  }
+
+  .bar-fill.income { background: var(--income); }
+  .bar-fill.expense { background: var(--expense); }
+
+  .bar-val {
+    font-size: .78rem;
+    font-weight: 700;
+    min-width: 80px;
+    text-align: right;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e293b;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: .9rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity .25s, transform .25s;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>お小遣い帳</h1>
+  <div class="month-nav">
+    <button id="prev-month" aria-label="前の月">&#8592;</button>
+    <span id="month-label"></span>
+    <button id="next-month" aria-label="次の月">&#8594;</button>
+  </div>
+</div>
+
+<div class="summary">
+  <div class="card">
+    <div class="card-label">収入</div>
+    <div class="card-value income" id="total-income">¥0</div>
+  </div>
+  <div class="card">
+    <div class="card-label">支出</div>
+    <div class="card-value expense" id="total-expense">¥0</div>
+  </div>
+  <div class="card">
+    <div class="card-label">残高</div>
+    <div class="card-value balance" id="total-balance">¥0</div>
+  </div>
+</div>
+
+<div class="main">
+  <div>
+    <!-- Form -->
+    <div class="form-card">
+      <h2>記録を追加</h2>
+      <div class="type-tabs">
+        <button class="type-tab active-income" id="tab-income" onclick="setType('income')">+ 収入</button>
+        <button class="type-tab" id="tab-expense" onclick="setType('expense')">- 支出</button>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="f-desc">内容</label>
+          <input type="text" id="f-desc" placeholder="例：給与、食費..." maxlength="40">
+        </div>
+        <div class="form-inline">
+          <div class="form-group">
+            <label for="f-amount">金額 (円)</label>
+            <input type="number" id="f-amount" placeholder="0" min="1" step="1">
+          </div>
+          <div class="form-group">
+            <label for="f-date">日付</label>
+            <input type="date" id="f-date">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="f-category">カテゴリ</label>
+          <select id="f-category"></select>
+        </div>
+        <button class="btn-add" onclick="addTransaction()">追加する</button>
+      </div>
+    </div>
+
+    <!-- List -->
+    <div class="list-card">
+      <div class="list-header">
+        <h2>明細</h2>
+        <span id="tx-count" style="font-size:.8rem;color:var(--text-sub);font-weight:600;"></span>
+      </div>
+      <div id="tx-list"></div>
+    </div>
+  </div>
+
+  <!-- Chart panel -->
+  <div>
+    <div class="chart-card">
+      <h2>カテゴリ別支出</h2>
+      <div id="chart-wrap">
+        <canvas id="pie-canvas" width="220" height="220"></canvas>
+        <div class="no-data" id="no-data" style="display:none;">支出データがありません</div>
+      </div>
+      <div class="legend" id="legend"></div>
+
+      <div class="bar-section">
+        <h3>収支バランス</h3>
+        <div class="bar-row">
+          <span class="bar-label" style="color:var(--income)">収入</span>
+          <div class="bar-track">
+            <div class="bar-fill income" id="bar-income" style="width:0%"></div>
+          </div>
+          <span class="bar-val" id="bar-income-val" style="color:var(--income)">¥0</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label" style="color:var(--expense)">支出</span>
+          <div class="bar-track">
+            <div class="bar-fill expense" id="bar-expense" style="width:0%"></div>
+          </div>
+          <span class="bar-val" id="bar-expense-val" style="color:var(--expense)">¥0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Constants ────────────────────────────────────────────────────────────────
+const INCOME_CATEGORIES = ['給与', 'ボーナス', '副業', '投資', 'その他収入'];
+const EXPENSE_CATEGORIES = ['食費', '外食', '交通費', '日用品', '光熱費', '通信費',
+                             '医療費', '娯楽', '衣服', '教育', '美容', 'その他支出'];
+const PALETTE = [
+  '#6366f1','#f59e0b','#10b981','#ef4444','#3b82f6','#8b5cf6',
+  '#ec4899','#14b8a6','#f97316','#84cc16','#06b6d4','#a855f7'
+];
+const STORAGE_KEY = 'okozukai_v1';
+
+// ── State ────────────────────────────────────────────────────────────────────
+let currentType = 'income';
+let viewYear, viewMonth; // 0-indexed month
+
+function initMonth() {
+  const now = new Date();
+  viewYear = now.getFullYear();
+  viewMonth = now.getMonth();
+}
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// ── UI helpers ───────────────────────────────────────────────────────────────
+function fmt(n) {
+  return '¥' + Math.abs(n).toLocaleString('ja-JP');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function setType(type) {
+  currentType = type;
+  const tabI = document.getElementById('tab-income');
+  const tabE = document.getElementById('tab-expense');
+  tabI.className = 'type-tab' + (type === 'income' ? ' active-income' : '');
+  tabE.className = 'type-tab' + (type === 'expense' ? ' active-expense' : '');
+  updateCategorySelect();
+}
+
+function updateCategorySelect() {
+  const sel = document.getElementById('f-category');
+  const cats = currentType === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  sel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+
+// ── Month navigation ─────────────────────────────────────────────────────────
+function updateMonthLabel() {
+  document.getElementById('month-label').textContent =
+    `${viewYear}年${viewMonth + 1}月`;
+}
+
+document.getElementById('prev-month').addEventListener('click', () => {
+  viewMonth--;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  updateMonthLabel();
+  render();
+});
+
+document.getElementById('next-month').addEventListener('click', () => {
+  viewMonth++;
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  updateMonthLabel();
+  render();
+});
+
+// ── Add transaction ──────────────────────────────────────────────────────────
+function addTransaction() {
+  const desc = document.getElementById('f-desc').value.trim();
+  const amount = parseInt(document.getElementById('f-amount').value, 10);
+  const date = document.getElementById('f-date').value;
+  const category = document.getElementById('f-category').value;
+
+  if (!desc) { showToast('内容を入力してください'); return; }
+  if (!amount || amount <= 0) { showToast('金額を入力してください'); return; }
+  if (!date) { showToast('日付を選択してください'); return; }
+
+  const data = loadData();
+  data.push({ id: Date.now(), type: currentType, desc, amount, date, category });
+  saveData(data);
+
+  document.getElementById('f-desc').value = '';
+  document.getElementById('f-amount').value = '';
+
+  showToast('追加しました');
+  render();
+}
+
+// ── Delete ───────────────────────────────────────────────────────────────────
+function deleteTransaction(id) {
+  const data = loadData().filter(t => t.id !== id);
+  saveData(data);
+  showToast('削除しました');
+  render();
+}
+
+// ── Category icons ───────────────────────────────────────────────────────────
+const ICONS = {
+  '給与':'💼','ボーナス':'🎁','副業':'💻','投資':'📈','その他収入':'💰',
+  '食費':'🛒','外食':'🍜','交通費':'🚃','日用品':'🧴','光熱費':'💡',
+  '通信費':'📱','医療費':'🏥','娯楽':'🎮','衣服':'👕','教育':'📚',
+  '美容':'💄','その他支出':'📦'
+};
+
+// ── Render ───────────────────────────────────────────────────────────────────
+function render() {
+  const all = loadData();
+  const txs = all.filter(t => {
+    const d = new Date(t.date);
+    return d.getFullYear() === viewYear && d.getMonth() === viewMonth;
+  }).sort((a, b) => b.date.localeCompare(a.date));
+
+  const income = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+  const expense = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const balance = income - expense;
+
+  document.getElementById('total-income').textContent = fmt(income);
+  document.getElementById('total-expense').textContent = fmt(expense);
+  const balEl = document.getElementById('total-balance');
+  balEl.textContent = (balance < 0 ? '-' : '') + fmt(balance);
+  balEl.style.color = balance < 0 ? 'var(--expense)' : 'var(--accent)';
+
+  renderList(txs);
+  renderChart(txs, income, expense);
+  renderBars(income, expense);
+}
+
+function renderList(txs) {
+  const el = document.getElementById('tx-list');
+  document.getElementById('tx-count').textContent = `${txs.length}件`;
+  if (!txs.length) {
+    el.innerHTML = '<div class="empty-state">この月の記録はありません</div>';
+    return;
+  }
+  el.innerHTML = txs.map(t => `
+    <div class="tx-item">
+      <div class="tx-icon ${t.type}">${ICONS[t.category] || '📝'}</div>
+      <div class="tx-info">
+        <div class="tx-desc">${esc(t.desc)}</div>
+        <div class="tx-meta">${t.date} &nbsp;·&nbsp; ${esc(t.category)}</div>
+      </div>
+      <div class="tx-amount ${t.type}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</div>
+      <button class="tx-del" onclick="deleteTransaction(${t.id})" aria-label="削除">✕</button>
+    </div>
+  `).join('');
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderChart(txs, income, expense) {
+  const canvas = document.getElementById('pie-canvas');
+  const noData = document.getElementById('no-data');
+  const legend = document.getElementById('legend');
+
+  const expenses = txs.filter(t => t.type === 'expense');
+  if (!expenses.length) {
+    canvas.style.display = 'none';
+    noData.style.display = 'flex';
+    legend.innerHTML = '';
+    return;
+  }
+
+  canvas.style.display = 'block';
+  noData.style.display = 'none';
+
+  // Aggregate by category
+  const catMap = {};
+  expenses.forEach(t => {
+    catMap[t.category] = (catMap[t.category] || 0) + t.amount;
+  });
+  const entries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+  const total = entries.reduce((s, [, v]) => s + v, 0);
+
+  // Draw pie
+  const ctx = canvas.getContext('2d');
+  const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 10;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  let startAngle = -Math.PI / 2;
+  entries.forEach(([, val], i) => {
+    const slice = (val / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, startAngle, startAngle + slice);
+    ctx.closePath();
+    ctx.fillStyle = PALETTE[i % PALETTE.length];
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    startAngle += slice;
+  });
+
+  // Center donut hole
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.48, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+
+  // Center text
+  ctx.fillStyle = '#1e293b';
+  ctx.font = 'bold 13px -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('支出合計', cx, cy - 10);
+  ctx.font = 'bold 14px -apple-system, sans-serif';
+  ctx.fillText(fmt(total), cx, cy + 10);
+
+  // Legend
+  legend.innerHTML = entries.map(([cat, val], i) => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${PALETTE[i % PALETTE.length]}"></div>
+      <span class="legend-name">${esc(cat)}</span>
+      <span class="legend-pct">${Math.round(val / total * 100)}%</span>
+      <span class="legend-amt">${fmt(val)}</span>
+    </div>
+  `).join('');
+}
+
+function renderBars(income, expense) {
+  const max = Math.max(income, expense, 1);
+  document.getElementById('bar-income').style.width = (income / max * 100) + '%';
+  document.getElementById('bar-expense').style.width = (expense / max * 100) + '%';
+  document.getElementById('bar-income-val').textContent = fmt(income);
+  document.getElementById('bar-expense-val').textContent = fmt(expense);
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+initMonth();
+updateMonthLabel();
+updateCategorySelect();
+
+// Default date to today in current month
+const today = new Date();
+document.getElementById('f-date').value = today.toISOString().slice(0, 10);
+
+render();
+</script>
+</body>
+</html>
